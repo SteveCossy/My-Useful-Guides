@@ -54,6 +54,17 @@ Because your OS has moved, the unique identifier (UUID) of your root partition h
 ## Step 4: Reinstall and Update GRUB
 You must now use a `chroot` environment to update the bootloader from inside the new partition.
 
+# 1. Mount the main directory first
+sudo mount -B /dev /mnt/target/dev
+
+# 2. Mount the dependent directories afterward
+```bash
+sudo mount -B /dev/pts /mnt/target/dev/pts
+sudo mount -B /proc /mnt/target/proc
+sudo mount -B /sys /mnt/target/sys
+sudo mount -B /run /mnt/target/run
+```
+
 1. Bind the temporary system files to your new target partition:
    ```bash
    for i in /dev /dev/pts /proc /sys /run; do sudo mount -B \(i /mnt/target\)i; done
