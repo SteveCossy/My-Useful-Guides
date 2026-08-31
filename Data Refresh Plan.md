@@ -48,6 +48,9 @@ In a few weeks, when you prepare these machines for "Front Line" duty, consider 
 
 *   **Implement NTP (Time Sync):** Your logs showed drift between machines. Unified time is critical for file versioning (especially for your thesis).
     *   *Command:* `sudo timedatectl set-ntp true`
+*   **Git Cron Integrity:** Every 20 minutes is great, but ensure the cron job logs its output.
+Note: If the Overleaf Git token expires or the attic Wi-Fi blips, you want to know.
+    *  **Check your local logs:** tail -f /var/log/syslog | grep cron.
 *   **The "Odometer Rollover" Awareness:** Remember that Seagate drives reset their internal log hours at 65,535. Your 4TB drive is actually nearing 70,000 hours.
 *   **Physical Maintenance:** 
     *   **The Attic Heat:** The SSD (`sdb`) hit 84°C previously. Ensure the "Research" box has clear airflow in that attic office.
