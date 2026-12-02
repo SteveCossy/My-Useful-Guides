@@ -6,7 +6,7 @@ The HP EliteBook 8560p (2nd Gen Intel Core) features an early, experimental impl
 ---
 
 ## 1. Prerequisites
-* **Windows 11 ISO:** Official 64-bit disk image downloaded from Microsoft.
+* **Windows 11 ISO:** Official 64-bit disk image downloaded from Microsoft. https://www.microsoft.com/en-us/software-download/windows11
 * **Rufus:** Latest standard version from [rufus.ie](https://rufus.ie).
 * **USB Flash Drive:** Minimum capacity is the size of the ISO (8.4 gig in Dec 2026, all existing data will be erased).
 
@@ -54,3 +54,21 @@ The HP EliteBook 8560p (2nd Gen Intel Core) features an early, experimental impl
    *(Note: Verify in `list disk` that `disk 0` is your internal SSD before running `clean`.)*
 5. Proceed through the Windows Setup wizard (**Install Now** > **Custom: Install Windows only**).
 6. Select the **Unallocated Space** on Drive 0 and click **Next** to let Windows automatically create the required Legacy/MBR system partitions and complete the installation.
+
+---
+
+## 5. Create a local account (because Rufus script doesn't)
+Stop at the 'Create a MS Account' section ...
+1. Open a command prompt with SHIFT F10 or maybe FN SHIFT F10
+2. Run the command
+   ```cmd
+   start ms-cxh:localonly
+   ```
+   Then press Enter
+4. Enter user details as requested
+
+---
+
+## 6. Other Software to add
+1. https://www.google.com/chrome/
+
