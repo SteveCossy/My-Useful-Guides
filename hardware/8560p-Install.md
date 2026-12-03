@@ -71,4 +71,5 @@ Stop at the 'Create a MS Account' section ...
 
 ## 6. Other Software to add
 1. https://www.google.com/chrome/
+2. https://support.hp.com/hr-en/drivers/closure/hp-elitebook-8560p-notebook-pc/5056949
 
