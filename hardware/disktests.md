@@ -1,12 +1,13 @@
 # What software is available to thoroughly test an ssd at bash command prompt?
-The best command-line tools for thoroughly testing an SSD in Linux are smartctl
-, nvme-cli
-, fio
-, and badblocks
-. Using a combination of these allows you to check hardware health, run internal self-tests, benchmark read/write speeds, and verify data integrity.
+The best command-line tools for thoroughly testing an SSD in Linux are
+* smartctl
+* nvme-cli
+* fio
+* and badblocks
+Using a combination of these allows you to check hardware health, run internal self-tests, benchmark read/write speeds, and verify data integrity.
 1. Hardware Health & Self-Tests
 These tools read the drive's internal telemetry (S.M.A.R.T. data) to check wear levels, temperature, and error logs without writing destructive data.
-
+````
     smartctl
     (from the smartmontools package)
         Best for: SATA SSDs and general health checks across all drive types.
@@ -21,10 +22,10 @@ These tools read the drive's internal telemetry (S.M.A.R.T. data) to check wear 
         Key commands:
             Check health, temperature, and percentage used: sudo nvme smart-log /dev/nvme0n1
             Run an extended device self-test: sudo nvme device-self-test /dev/nvme0n1 -s 2
-
+````
 2. Performance & Stress Testing
 To ensure an SSD isn't throttling, degrading, or failing under heavy workloads, you need to benchmark its IOPS and throughput.
-
+````
     fio
     (Flexible I/O Tester)
         Best for: Industry-standard, customizable stress testing and benchmarking.
@@ -34,10 +35,10 @@ To ensure an SSD isn't throttling, degrading, or failing under heavy workloads, 
     hdparm
         Best for: Quick, non-destructive sequential read speed checks.
         Key command: sudo hdparm -Tt /dev/sdX
-
+````
 3. Surface & Data Integrity Verification
 If you suspect silent data corruption or want to verify that a newly purchased drive isn't a fake/counterfeit capacity drive, use write-and-verify tools. Warning: These are destructive tests and will wipe the drive.
-
+````
     f3
     (Fight Flash Fraud)
         Best for: Detecting counterfeit SSDs or drives with bad flash blocks by filling the drive with verifiable data and reading it back.
@@ -45,24 +46,24 @@ If you suspect silent data corruption or want to verify that a newly purchased d
     badblocks
         Best for: Destructive read-write surface scans to force the SSD's controller to remap any failing NAND blocks. (Note: Only use this once or twice if you suspect severe corruption, as it consumes write cycles).
         Key command: sudo badblocks -wsv -b 4096 /dev/sdX
+````
+### Summary Comparison
 
-Summary Comparison
-Tool	Primary Purpose	Destructive?	Drive Type
-smartctl
-	Health stats & internal self-tests	No	SATA & NVMe
-nvme-cli
-	Deep telemetry & self-tests	No	NVMe only
-fio	Deep speed & IOPS stress testing	Optional (if targeting raw drive)	All
-f3	Capacity & data integrity verification	Yes (writes test files)	All
-badblocks
-	Low-level block read/write verification	Yes (wipes drive completely)	All
-Recommended Testing Workflow:
+| Tool | Primary Purpose | Destructive? | Drive Type |
+| :--- | :--- | :--- | :--- |
+| **`smartctl`** | Health stats & internal self-tests | No | SATA & NVMe |
+| **`nvme-cli`** | Deep telemetry & self-tests | No | NVMe only |
+| **`fio`** | Deep speed & IOPS stress testing | Optional (if targeting raw drive) | All |
+| **`f3`** | Capacity & data integrity verification | Yes (writes test files) | All |
+| **`badblocks`** | Low-level block read/write verification | Yes (wipes drive completely) | All |
 
-    Start with smartctl or nvme-cli to check for existing hardware errors and run the built-in extended self-test.
-    If the drive is blank, run f3 or a fio write/verify job to confirm the controller handles sustained writes without dropping offline or corrupting data.
-    Re-check smartctl afterward to ensure no new media errors or unsafe shutdowns were logged during the stress test.
+**Recommended Testing Workflow:**
 
-How do I see the outcome from smartctl -t long ?
+*    Start with smartctl or nvme-cli to check for existing hardware errors and run the built-in extended self-test.
+*    If the drive is blank, run f3 or a fio write/verify job to confirm the controller handles sustained writes without dropping offline or corrupting data.
+*    Re-check smartctl afterward to ensure no new media errors or unsafe shutdowns were logged during the stress test.
+
+## How do I see the outcome from `smartctl -t long` ?
 Run sudo smartctl -l selftest /dev/sdX (replacing /dev/sdX with your drive identifier) to view the outcome of a smartctl -t long test.
 Because smartctl -t long runs in the background on the drive's controller, your terminal prompt returns immediately while the test continues. You can check the status or final results using these commands:
 Commands to Check Self-Test Results
@@ -79,7 +80,8 @@ Look at the top row (# 1) in the self-test log table for your most recent test:
     Completed: read failure (or other failure): The drive encountered a bad block or hardware fault, and the LBA_of_first_error column will show where the error occurred.
     Aborted by host / Interrupted: The test was stopped early, which often happens if the computer went to sleep or spun down the drive during the test.
 
-If you'd like to share the output of your self-test log (or tell me if you see a specific error status), I can help interpret the exact health metrics for your drive.
+## Interpretation of the exact health metrics for your drive
+````
 What does this output mean from that command?
 SMART Attributes Data Structure revision number: 10
 Vendor Specific SMART Attributes with Thresholds:
@@ -146,31 +148,33 @@ Selective self-test flags (0x0):
 If Selective self-test is pending on power-up, resume after 0 minute delay.
 
 The above only provides legacy SMART information - try 'smartctl -x' for more
+````
 Your SSD shows healthy flash memory overall, though it has some connection errors and no completed extended self-test in the log.
-The SMART Self-test log only lists automated background checks (Offline) that were interrupted when your computer went to sleep or restarted. Your manual smartctl -t long test is either still running or has not been logged yet.
+The SMART Self-test log only lists automated background checks (Offline) that were interrupted when your computer went to sleep or restarted. Your manual `smartctl -t long` test is either still running or has not been logged yet.
 Self-Test Log Breakdown
 
     Interrupted Offline Tests: Entries #1 through #21 are automatic background scans triggered by the drive's firmware when idle. They stopped with 10% remaining because the host computer accessed the drive or reset power.
-    Missing Long Test: If you ran smartctl -t long at power-on hour 1584 (your current hour), it does not appear in the log yet. Run sudo smartctl -c /dev/sdX to see if the test is still running under Self-test execution status.
-    Preventing Interruptions: Keep the computer awake and prevent the drive from entering standby while the long test runs. You can run a background read loop like watch -n 30 sudo smartctl -c /dev/sdX to monitor progress and keep the link active.
+    Missing Long Test: If you ran `smartctl -t long` at power-on hour 1584 (your current hour), it does not appear in the log yet. Run `sudo smartctl -c /dev/sdX` to see if the test is still running under Self-test execution status.
+    Preventing Interruptions: Keep the computer awake and prevent the drive from entering standby while the long test runs. You can run a background read loop like `watch -n 30 sudo smartctl -c /dev/sdX` to monitor progress and keep the link active.
 
-Key SMART Health Indicators
+**Key SMART Health Indicators**
 Your SSD's internal flash cells are in great shape, with only minor communication warnings to keep an eye on.
 
-    Wear Level (Media_Wearout_Indicator): At 97 (out of 100), your drive still has 97% of its rated write lifespan remaining.
-    Critical Flash Errors (Reallocated_Sector_Ct & Reported_Uncorrect): Both have a raw value of 0. This means the SSD has not had to retire any bad flash sectors or report unrecoverable data errors.
-    Connection Errors (UDMA_CRC_Error_Count): Shows a raw value of 45. This indicates data corruption occurred while traveling over the SATA cable or motherboard port rather than inside the SSD itself.
-    Runtime Bad Blocks (Runtime_Bad_Block): Shows 10, which is minor for a drive with 1,584 power-on hours. Keep an eye on this number to ensure it does not rapidly climb.
-    Temperature (Airflow_Temperature_Cel): Currently a cool 30°C, though it reached a historical maximum of 75°C (which is warm, but typical under heavy load).
-    Unsafe Shutdowns (Power-Off_Retract_Count): Shows 71 unexpected power losses out of 2,860 total power cycles.
+*    Wear Level (Media_Wearout_Indicator): At 97 (out of 100), your drive still has 97% of its rated write lifespan remaining.
+*    Critical Flash Errors (Reallocated_Sector_Ct & Reported_Uncorrect): Both have a raw value of 0. This means the SSD has not had to retire any bad flash sectors or report unrecoverable data errors.
+*    Connection Errors (UDMA_CRC_Error_Count): Shows a raw value of 45. This indicates data corruption occurred while traveling over the SATA cable or motherboard port rather than inside the SSD itself.
+*    Runtime Bad Blocks (Runtime_Bad_Block): Shows 10, which is minor for a drive with 1,584 power-on hours. Keep an eye on this number to ensure it does not rapidly climb.
+*    Temperature (Airflow_Temperature_Cel): Currently a cool 30°C, though it reached a historical maximum of 75°C (which is warm, but typical under heavy load).
+*    Unsafe Shutdowns (Power-Off_Retract_Count): Shows 71 unexpected power losses out of 2,860 total power cycles.
 
-Recommended Next Steps
+**Recommended Next Steps**
 
-    Check Current Test Progress: Run sudo smartctl -c /dev/sdX to check if your long test is still running.
-    Check Your SATA Cable: Because of the 45 UDMA CRC errors, reseat the SATA data cable on both the drive and motherboard ends (or replace the cable if the number continues to increase).
+*    Check Current Test Progress: Run sudo smartctl -c /dev/sdX to check if your long test is still running.
+*    Check Your SATA Cable: Because of the 45 UDMA CRC errors, reseat the SATA data cable on both the drive and motherboard ends (or replace the cable if the number continues to increase).
 
 If you'd like, you can share the output of smartctl -c or let me know if this is an internal SATA drive or USB enclosure, and I can help troubleshoot why the test isn't finishing.
 I have two SSDs that I'm testing. Each is in an M.2 to SATA adaptor, then a SATA to USB, so lots of scope for errors. I might create a better test rig!
+````
 stevecos@research:~$ for DRIVE in /dev/sdd /dev/sdc ; do sudo smartctl -c $DRIVE ; echo "--------------------------" ; done
 smartctl 7.4 2023-08-01 r5530 [x86_64-linux-6.8.0-151-generic] (local build)
 Copyright (C) 2002-23, Bruce Allen, Christian Franke, www.smartmontools.org
@@ -850,47 +854,515 @@ DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus
 SSH_TTY=/dev/pts/0
 LC_NUMERIC=C.UTF-8
 _=/usr/bin/env
-stevecos@research:~$ systemctl --user restart udg-desktop-portal
-Failed to restart udg-desktop-portal.service: Unit udg-desktop-portal.service not found.
-stevecos@research:~$ ptyxis &
-[1] 972630
-stevecos@research:~$ -bash: ptyxis: command not found
-stevecos@research:~$ gnome-
-gnome-disk-image-mounter   gnome-keyring              gnome-menus-blacklist      gnome-screensaver-command  gnome-session-inhibit      gnome-www-browser          
-gnome-disks                gnome-keyring-3            gnome-power-statistics     gnome-screenshot           gnome-session-properties   
-gnome-help                 gnome-keyring-daemon       gnome-screensaver          gnome-session              gnome-session-quit         
-stevecos@research:~$ sudo apt install && sudo apt install -y ptyxis
-[sudo] password for stevecos: 
-Sorry, try again.
-[sudo] password for stevecos: 
-Sorry, try again.
-[sudo] password for stevecos: 
-sudo: 3 incorrect password attempts
-[1]+  Exit 127                ptyxis
-stevecos@research:~$ 
-stevecos@research:~$ 
-stevecos@research:~$ 
-stevecos@research:~$ 
+````
 
-    Use code with caution.
-
-Option 2: Quick Destructive Probe (Fastest)
+**Option 2: Quick Destructive Probe (Fastest)**
 If you want a faster test that checks true capacity and controller stability without formatting or mounting filesystems, use f3probe on each unmounted raw drive:
 bash
-
+````{bash}
 sudo umount /dev/sdd* 2>/dev/null && sudo f3probe --destructive --time-ops /dev/sdd
 sudo umount /dev/sdc* 2>/dev/null && sudo f3probe --destructive --time-ops /dev/sdc
+````
 
-Use code with caution.
-Option 3: Sustained Speed & Heat Test (fio)
+**Option 3: Sustained Speed & Heat Test (fio)**
 To check if your Intel 180 GB SSD or USB adapter throttles or disconnects under heavy random I/O, run a 60-second fio workload against a test file on the mounted drive (from Option 1):
 bash
-
+````
 fio --name=ssd_stress --directory=/mnt/test_sdc --ioengine=libaio --iodepth=16 \
     --rw=randrw --rwmixread=70 --bs=4k --direct=1 --size=4G --numjobs=2 \
     --runtime=60 --time_based --group_reporting && rm -f /mnt/test_sdc/ssd_stress*
-
-Use code with caution.
+````
 If you run these tests and get any kernel dmesg errors or f3read corrupted sector counts, paste the output here and I can help determine whether the fault is the SSD itself or your M.2-to-SATA-to-USB adapter chain.
-Ask about
-`````
+
+# Results of Thorough Tests running `f3write` and `f3read`
+````
+(myenv) stevecos@research:~$ for DRIVE in /dev/sdc /dev/sdd; do                                                                                                                                 NAME=$(basename $DRIVE)
+  sudo mkfs.ext4 -F $DRIVE
+  sudo mkdir -p /mnt/test_$NAME
+  sudo mount $DRIVE /mnt/test_$NAME
+  sudo chown $USER:$USER /mnt/test_$NAME
+done
+[sudo] password for stevecos:
+mke2fs 1.47.0 (5-Feb-2023)
+Found a dos partition table in /dev/sdc
+Creating filesystem with 43956486 4k blocks and 10993664 inodes
+Filesystem UUID: c6cfbcc6-91f6-4dc4-946e-86d061142beb
+Superblock backups stored on blocks:
+        32768, 98304, 163840, 229376, 294912, 819200, 884736, 1605632, 2654208,
+        4096000, 7962624, 11239424, 20480000, 23887872
+
+Allocating group tables: done
+Writing inode tables: done
+Creating journal (262144 blocks): done
+Writing superblocks and filesystem accounting information: done
+
+mke2fs 1.47.0 (5-Feb-2023)
+Found a gpt partition table in /dev/sdd
+Creating filesystem with 7816662 4k blocks and 1957888 inodes
+Filesystem UUID: 9a55a1ca-1790-4668-9b33-0dd551f56714
+Superblock backups stored on blocks:
+        32768, 98304, 163840, 229376, 294912, 819200, 884736, 1605632, 2654208,
+        4096000
+
+Allocating group tables: done
+Writing inode tables: done
+Creating journal (32768 blocks): done
+Writing superblocks and filesystem accounting information: done
+
+(myenv) stevecos@research:~$ f3write /mnt/test_sdd && f3read /mnt/test_sdd
+f3write /mnt/test_sdc && f3read /mnt/test_sdc
+F3 write 8.0
+Copyright (C) 2010 Digirati Internet LTDA.
+This is free software; see the source for copying conditions.
+
+Free space: 29.18 GB
+Creating file 1.h2w ... 00.OK!
+Creating file 2.h2w ... OK!
+Creating file 3.h2w ... OK!
+````
+
+````
+(myenv) stevecos@research:~$ for DRIVE in /dev/sdc /dev/sdd; do                                                                                                                                 NAME=$(basename $DRIVE)
+  sudo mkfs.ext4 -F $DRIVE
+  sudo mkdir -p /mnt/test_$NAME
+  sudo mount $DRIVE /mnt/test_$NAME
+  sudo chown $USER:$USER /mnt/test_$NAME
+done
+[sudo] password for stevecos:
+mke2fs 1.47.0 (5-Feb-2023)
+Found a dos partition table in /dev/sdc
+Creating filesystem with 43956486 4k blocks and 10993664 inodes
+Filesystem UUID: c6cfbcc6-91f6-4dc4-946e-86d061142beb
+Superblock backups stored on blocks:
+        32768, 98304, 163840, 229376, 294912, 819200, 884736, 1605632, 2654208,
+        4096000, 7962624, 11239424, 20480000, 23887872
+
+Allocating group tables: done
+Writing inode tables: done
+Creating journal (262144 blocks): done
+Writing superblocks and filesystem accounting information: done
+
+mke2fs 1.47.0 (5-Feb-2023)
+Found a gpt partition table in /dev/sdd
+Creating filesystem with 7816662 4k blocks and 1957888 inodes
+Filesystem UUID: 9a55a1ca-1790-4668-9b33-0dd551f56714
+Superblock backups stored on blocks:
+        32768, 98304, 163840, 229376, 294912, 819200, 884736, 1605632, 2654208,
+        4096000
+
+Allocating group tables: done
+Writing inode tables: done
+Creating journal (32768 blocks): done
+Writing superblocks and filesystem accounting information: done
+
+(myenv) stevecos@research:~$ f3write /mnt/test_sdd && f3read /mnt/test_sdd
+f3write /mnt/test_sdc && f3read /mnt/test_sdc
+F3 write 8.0
+Copyright (C) 2010 Digirati Internet LTDA.
+This is free software; see the source for copying conditions.
+
+Free space: 29.18 GB
+Creating file 1.h2w ... 00.OK!
+Creating file 2.h2w ... OK!
+Creating file 3.h2w ... OK!
+Creating file 4.h2w ... OK!
+Creating file 5.h2w ... OK!
+Creating file 6.h2w ... OK!
+Creating file 7.h2w ... OK!
+Creating file 8.h2w ... OK!
+Creating file 9.h2w ... OK!
+Creating file 10.h2w ... OK!
+Creating file 11.h2w ... OK!
+Creating file 12.h2w ... OK!
+Creating file 13.h2w ... OK!
+Creating file 14.h2w ... OK!
+Creating file 15.h2w ... OK!
+Creating file 16.h2w ... OK!
+Creating file 17.h2w ... OK!
+Creating file 18.h2w ... OK!
+Creating file 19.h2w ... OK!
+Creating file 20.h2w ... OK!
+Creating file 21.h2w ... OK!
+Creating file 22.h2w ... OK!
+Creating file 23.h2w ... OK!
+Creating file 24.h2w ... OK!
+Creating file 25.h2w ... OK!
+Creating file 26.h2w ... OK!
+Creating file 27.h2w ... OK!
+Creating file 28.h2w ... OK!
+Free space: 1.51 GB
+Average writing speed: 19.88 MB/s
+F3 read 8.0
+Copyright (C) 2010 Digirati Internet LTDA.
+This is free software; see the source for copying conditions.
+
+                  SECTORS      ok/corrupted/changed/overwritten
+Validating file 1.h2w ... 2097152/        0/      0/      0
+Validating file 2.h2w ... 2097152/        0/      0/      0
+Validating file 3.h2w ... 2097152/        0/      0/      0
+Validating file 4.h2w ... 2097152/        0/      0/      0
+Validating file 5.h2w ... 2097152/        0/      0/      0
+Validating file 6.h2w ... 2097152/        0/      0/      0
+Validating file 7.h2w ... 2097152/        0/      0/      0
+Validating file 8.h2w ... 2097152/        0/      0/      0
+Validating file 9.h2w ... 2097152/        0/      0/      0
+Validating file 10.h2w ... 2097152/        0/      0/      0
+Validating file 11.h2w ... 2097152/        0/      0/      0
+Validating file 12.h2w ... 2097152/        0/      0/      0
+Validating file 13.h2w ... 2097152/        0/      0/      0
+Validating file 14.h2w ... 2097152/        0/      0/      0
+Validating file 15.h2w ... 2097152/        0/      0/      0
+Validating file 16.h2w ... 2097152/        0/      0/      0
+Validating file 17.h2w ... 2097152/        0/      0/      0
+Validating file 18.h2w ... 2097152/        0/      0/      0
+Validating file 19.h2w ... 2097152/        0/      0/      0
+Validating file 20.h2w ... 2097152/        0/      0/      0
+Validating file 21.h2w ... 2097152/        0/      0/      0
+Validating file 22.h2w ... 2097152/        0/      0/      0
+Validating file 23.h2w ... 2097152/        0/      0/      0
+Validating file 24.h2w ... 2097152/        0/      0/      0
+Validating file 25.h2w ... 2097152/        0/      0/      0
+Validating file 26.h2w ... 2097152/        0/      0/      0
+Validating file 27.h2w ... 2097152/        0/      0/      0
+Validating file 28.h2w ... 1415024/        0/      0/      0
+
+  Data OK: 27.67 GB (58038128 sectors)
+Data LOST: 0.00 Byte (0 sectors)
+               Corrupted: 0.00 Byte (0 sectors)
+        Slightly changed: 0.00 Byte (0 sectors)
+             Overwritten: 0.00 Byte (0 sectors)
+Average reading speed: 37.41 MB/s
+F3 write 8.0
+Copyright (C) 2010 Digirati Internet LTDA.
+This is free software; see the source for copying conditions.
+
+Free space: 163.99 GB
+Creating file 1.h2w ... OK!
+Creating file 2.h2w ... OK!
+Creating file 3.h2w ... OK!
+Creating file 4.h2w ... OK!
+Creating file 5.h2w ... OK!
+Creating file 6.h2w ... OK!
+Creating file 7.h2w ... OK!
+Creating file 8.h2w ... OK!
+Creating file 9.h2w ... OK!
+Creating file 10.h2w ... OK!
+Creating file 11.h2w ... OK!
+Creating file 12.h2w ... OK!
+Creating file 13.h2w ... OK!
+Creating file 14.h2w ... OK!
+Creating file 15.h2w ... OK!
+Creating file 16.h2w ... OK!
+Creating file 17.h2w ... OK!
+Creating file 18.h2w ... OK!
+Creating file 19.h2w ... OK!
+Creating file 20.h2w ... OK!
+Creating file 21.h2w ... OK!
+Creating file 22.h2w ... OK!
+Creating file 23.h2w ... OK!
+Creating file 24.h2w ... OK!
+Creating file 25.h2w ... OK!
+Creating file 26.h2w ... OK!
+Creating file 27.h2w ... OK!
+Creating file 28.h2w ... OK!
+Creating file 29.h2w ... OK!
+Creating file 30.h2w ... OK!
+Creating file 31.h2w ... OK!
+Creating file 32.h2w ... OK!
+Creating file 33.h2w ... OK!
+Creating file 34.h2w ... OK!
+Creating file 35.h2w ... OK!
+Creating file 36.h2w ... OK!
+Creating file 37.h2w ... OK!
+Creating file 38.h2w ... OK!
+Creating file 39.h2w ... OK!
+Creating file 40.h2w ... OK!
+Creating file 41.h2w ... OK!
+Creating file 42.h2w ... OK!
+Creating file 43.h2w ... OK!
+Creating file 44.h2w ... OK!
+Creating file 45.h2w ... OK!
+Creating file 46.h2w ... OK!
+Creating file 47.h2w ... OK!
+Creating file 48.h2w ... OK!
+Creating file 49.h2w ... OK!
+Creating file 50.h2w ... OK!
+Creating file 51.h2w ... OK!
+Creating file 52.h2w ... OK!
+Creating file 53.h2w ... OK!
+Creating file 54.h2w ... OK!
+Creating file 55.h2w ... OK!
+Creating file 56.h2w ... OK!
+Creating file 57.h2w ... OK!
+Creating file 58.h2w ... OK!
+Creating file 59.h2w ... OK!
+Creating file 60.h2w ... OK!
+Creating file 61.h2w ... OK!
+Creating file 62.h2w ... OK!
+Creating file 63.h2w ... OK!
+Creating file 64.h2w ... OK!
+Creating file 65.h2w ... OK!
+Creating file 66.h2w ... OK!
+Creating file 67.h2w ... OK!
+Creating file 68.h2w ... OK!
+Creating file 69.h2w ... OK!
+Creating file 70.h2w ... OK!
+Creating file 71.h2w ... OK!
+Creating file 72.h2w ... OK!
+Creating file 73.h2w ... OK!
+Creating file 74.h2w ... OK!
+Creating file 75.h2w ... OK!
+Creating file 76.h2w ... OK!
+Creating file 77.h2w ... OK!
+Creating file 78.h2w ... OK!
+Creating file 79.h2w ... OK!
+Creating file 80.h2w ... OK!
+Creating file 81.h2w ... OK!
+Creating file 82.h2w ... OK!
+Creating file 83.h2w ... OK!
+Creating file 84.h2w ... OK!
+Creating file 85.h2w ... OK!
+Creating file 86.h2w ... OK!
+Creating file 87.h2w ... OK!
+Creating file 88.h2w ... OK!
+Creating file 89.h2w ... OK!
+Creating file 90.h2w ... OK!
+Creating file 91.h2w ... OK!
+Creating file 92.h2w ... OK!
+Creating file 93.h2w ... OK!
+Creating file 94.h2w ... OK!
+Creating file 95.h2w ... OK!
+Creating file 96.h2w ... OK!
+Creating file 97.h2w ... OK!
+Creating file 98.h2w ... OK!
+Creating file 99.h2w ... OK!
+Creating file 100.h2w ... OK!
+Creating file 101.h2w ... OK!
+Creating file 102.h2w ... OK!
+Creating file 103.h2w ... OK!
+Creating file 104.h2w ... OK!
+Creating file 105.h2w ... OK!
+Creating file 106.h2w ... OK!
+Creating file 107.h2w ... OK!
+Creating file 108.h2w ... OK!
+Creating file 109.h2w ... OK!
+Creating file 110.h2w ... OK!
+Creating file 111.h2w ... OK!
+Creating file 112.h2w ... OK!
+Creating file 113.h2w ... OK!
+Creating file 114.h2w ... OK!
+Creating file 115.h2w ... OK!
+Creating file 116.h2w ... OK!
+Creating file 117.h2w ... OK!
+Creating file 118.h2w ... OK!
+Creating file 119.h2w ... OK!
+Creating file 120.h2w ... OK!
+Creating file 121.h2w ... OK!
+Creating file 122.h2w ... OK!
+Creating file 123.h2w ... OK!
+Creating file 124.h2w ... OK!
+Creating file 125.h2w ... OK!
+Creating file 126.h2w ... OK!
+Creating file 127.h2w ... OK!
+Creating file 128.h2w ... OK!
+Creating file 129.h2w ... OK!
+Creating file 130.h2w ... OK!
+Creating file 131.h2w ... OK!
+Creating file 132.h2w ... OK!
+Creating file 133.h2w ... OK!
+Creating file 134.h2w ... OK!
+Creating file 135.h2w ... OK!
+Creating file 136.h2w ... OK!
+Creating file 137.h2w ... OK!
+Creating file 138.h2w ... OK!
+Creating file 139.h2w ... OK!
+Creating file 140.h2w ... OK!
+Creating file 141.h2w ... OK!
+Creating file 142.h2w ... OK!
+Creating file 143.h2w ... OK!
+Creating file 144.h2w ... OK!
+Creating file 145.h2w ... OK!
+Creating file 146.h2w ... OK!
+Creating file 147.h2w ... OK!
+Creating file 148.h2w ... OK!
+Creating file 149.h2w ... OK!
+Creating file 150.h2w ... OK!
+Creating file 151.h2w ... OK!
+Creating file 152.h2w ... OK!
+Creating file 153.h2w ... OK!
+Creating file 154.h2w ... OK!
+Creating file 155.h2w ... OK!
+Creating file 156.h2w ... OK!
+Free space: 8.40 GB
+Average writing speed: 116.57 MB/s
+F3 read 8.0
+Copyright (C) 2010 Digirati Internet LTDA.
+This is free software; see the source for copying conditions.
+
+                  SECTORS      ok/corrupted/changed/overwritten
+Validating file 1.h2w ... 2097152/        0/      0/      0
+Validating file 2.h2w ... 2097152/        0/      0/      0
+Validating file 3.h2w ... 2097152/        0/      0/      0
+Validating file 4.h2w ... 2097152/        0/      0/      0
+Validating file 5.h2w ... 2097152/        0/      0/      0
+Validating file 6.h2w ... 2097152/        0/      0/      0
+Validating file 7.h2w ... 2097152/        0/      0/      0
+Validating file 8.h2w ... 2097152/        0/      0/      0
+Validating file 9.h2w ... 2097152/        0/      0/      0
+Validating file 10.h2w ... 2097152/        0/      0/      0
+Validating file 11.h2w ... 2097152/        0/      0/      0
+Validating file 12.h2w ... 2097152/        0/      0/      0
+Validating file 13.h2w ... 2097152/        0/      0/      0
+Validating file 14.h2w ... 2097152/        0/      0/      0
+Validating file 15.h2w ... 2097152/        0/      0/      0
+Validating file 16.h2w ... 2097152/        0/      0/      0
+Validating file 17.h2w ... 2097152/        0/      0/      0
+Validating file 18.h2w ... 2097152/        0/      0/      0
+Validating file 19.h2w ... 2097152/        0/      0/      0
+Validating file 20.h2w ... 2097152/        0/      0/      0
+Validating file 21.h2w ... 2097152/        0/      0/      0
+Validating file 22.h2w ... 2097152/        0/      0/      0
+Validating file 23.h2w ... 2097152/        0/      0/      0
+Validating file 24.h2w ... 2097152/        0/      0/      0
+Validating file 25.h2w ... 2097152/        0/      0/      0
+Validating file 26.h2w ... 2097152/        0/      0/      0
+Validating file 27.h2w ... 2097152/        0/      0/      0
+Validating file 28.h2w ... 2097152/        0/      0/      0
+Validating file 29.h2w ... 2097152/        0/      0/      0
+Validating file 30.h2w ... 2097152/        0/      0/      0
+Validating file 31.h2w ... 2097152/        0/      0/      0
+Validating file 32.h2w ... 2097152/        0/      0/      0
+Validating file 33.h2w ... 2097152/        0/      0/      0
+Validating file 34.h2w ... 2097152/        0/      0/      0
+Validating file 35.h2w ... 2097152/        0/      0/      0
+Validating file 36.h2w ... 2097152/        0/      0/      0
+Validating file 37.h2w ... 2097152/        0/      0/      0
+Validating file 38.h2w ... 2097152/        0/      0/      0
+Validating file 39.h2w ... 2097152/        0/      0/      0
+Validating file 40.h2w ... 2097152/        0/      0/      0
+Validating file 41.h2w ... 2097152/        0/      0/      0
+Validating file 42.h2w ... 2097152/        0/      0/      0
+Validating file 43.h2w ... 2097152/        0/      0/      0
+Validating file 44.h2w ... 2097152/        0/      0/      0
+Validating file 45.h2w ... 2097152/        0/      0/      0
+Validating file 46.h2w ... 2097152/        0/      0/      0
+Validating file 47.h2w ... 2097152/        0/      0/      0
+Validating file 48.h2w ... 2097152/        0/      0/      0
+Validating file 49.h2w ... 2097152/        0/      0/      0
+Validating file 50.h2w ... 2097152/        0/      0/      0
+Validating file 51.h2w ... 2097152/        0/      0/      0
+Validating file 52.h2w ... 2097152/        0/      0/      0
+Validating file 53.h2w ... 2097152/        0/      0/      0
+Validating file 54.h2w ... 2097152/        0/      0/      0
+Validating file 55.h2w ... 2097152/        0/      0/      0
+Validating file 56.h2w ... 2097152/        0/      0/      0
+Validating file 57.h2w ... 2097152/        0/      0/      0
+Validating file 58.h2w ... 2097152/        0/      0/      0
+Validating file 59.h2w ... 2097152/        0/      0/      0
+Validating file 60.h2w ... 2097152/        0/      0/      0
+Validating file 61.h2w ... 2097152/        0/      0/      0
+Validating file 62.h2w ... 2097152/        0/      0/      0
+Validating file 63.h2w ... 2097152/        0/      0/      0
+Validating file 64.h2w ... 2097152/        0/      0/      0
+Validating file 65.h2w ... 2097152/        0/      0/      0
+Validating file 66.h2w ... 2097152/        0/      0/      0
+Validating file 67.h2w ... 2097152/        0/      0/      0
+Validating file 68.h2w ... 2097152/        0/      0/      0
+Validating file 69.h2w ... 2097152/        0/      0/      0
+Validating file 70.h2w ... 2097152/        0/      0/      0
+Validating file 71.h2w ... 2097152/        0/      0/      0
+Validating file 72.h2w ... 2097152/        0/      0/      0
+Validating file 73.h2w ... 2097152/        0/      0/      0
+Validating file 74.h2w ... 2097152/        0/      0/      0
+Validating file 75.h2w ... 2097152/        0/      0/      0
+Validating file 76.h2w ... 2097152/        0/      0/      0
+Validating file 77.h2w ... 2097152/        0/      0/      0
+Validating file 78.h2w ... 2097152/        0/      0/      0
+Validating file 79.h2w ... 2097152/        0/      0/      0
+Validating file 80.h2w ... 2097152/        0/      0/      0
+Validating file 81.h2w ... 2097152/        0/      0/      0
+Validating file 82.h2w ... 2097152/        0/      0/      0
+Validating file 83.h2w ... 2097152/        0/      0/      0
+Validating file 84.h2w ... 2097152/        0/      0/      0
+Validating file 85.h2w ... 2097152/        0/      0/      0
+Validating file 86.h2w ... 2097152/        0/      0/      0
+Validating file 87.h2w ... 2097152/        0/      0/      0
+Validating file 88.h2w ... 2097152/        0/      0/      0
+Validating file 89.h2w ... 2097152/        0/      0/      0
+Validating file 90.h2w ... 2097152/        0/      0/      0
+Validating file 91.h2w ... 2097152/        0/      0/      0
+Validating file 92.h2w ... 2097152/        0/      0/      0
+Validating file 93.h2w ... 2097152/        0/      0/      0
+Validating file 94.h2w ... 2097152/        0/      0/      0
+Validating file 95.h2w ... 2097152/        0/      0/      0
+Validating file 96.h2w ... 2097152/        0/      0/      0
+Validating file 97.h2w ... 2097152/        0/      0/      0
+Validating file 98.h2w ... 2097152/        0/      0/      0
+Validating file 99.h2w ... 2097152/        0/      0/      0
+Validating file 100.h2w ... 2097152/        0/      0/      0
+Validating file 101.h2w ... 2097152/        0/      0/      0
+Validating file 102.h2w ... 2097152/        0/      0/      0
+Validating file 103.h2w ... 2097152/        0/      0/      0
+Validating file 104.h2w ... 2097152/        0/      0/      0
+Validating file 105.h2w ... 2097152/        0/      0/      0
+Validating file 106.h2w ... 2097152/        0/      0/      0
+Validating file 107.h2w ... 2097152/        0/      0/      0
+Validating file 108.h2w ... 2097152/        0/      0/      0
+Validating file 109.h2w ... 2097152/        0/      0/      0
+Validating file 110.h2w ... 2097152/        0/      0/      0
+Validating file 111.h2w ... 2097152/        0/      0/      0
+Validating file 112.h2w ... 2097152/        0/      0/      0
+Validating file 113.h2w ... 2097152/        0/      0/      0
+Validating file 114.h2w ... 2097152/        0/      0/      0
+Validating file 115.h2w ... 2097152/        0/      0/      0
+Validating file 116.h2w ... 2097152/        0/      0/      0
+Validating file 117.h2w ... 2097152/        0/      0/      0
+Validating file 118.h2w ... 2097152/        0/      0/      0
+Validating file 119.h2w ... 2097152/        0/      0/      0
+Validating file 120.h2w ... 2097152/        0/      0/      0
+Validating file 121.h2w ... 2097152/        0/      0/      0
+Validating file 122.h2w ... 2097152/        0/      0/      0
+Validating file 123.h2w ... 2097152/        0/      0/      0
+Validating file 124.h2w ... 2097152/        0/      0/      0
+Validating file 125.h2w ... 2097152/        0/      0/      0
+Validating file 126.h2w ... 2097152/        0/      0/      0
+Validating file 127.h2w ... 2097152/        0/      0/      0
+Validating file 128.h2w ... 2097152/        0/      0/      0
+Validating file 129.h2w ... 2097152/        0/      0/      0
+Validating file 130.h2w ... 2097152/        0/      0/      0
+Validating file 131.h2w ... 2097152/        0/      0/      0
+Validating file 132.h2w ... 2097152/        0/      0/      0
+Validating file 133.h2w ... 2097152/        0/      0/      0
+Validating file 134.h2w ... 2097152/        0/      0/      0
+Validating file 135.h2w ... 2097152/        0/      0/      0
+Validating file 136.h2w ... 2097152/        0/      0/      0
+Validating file 137.h2w ... 2097152/        0/      0/      0
+Validating file 138.h2w ... 2097152/        0/      0/      0
+Validating file 139.h2w ... 2097152/        0/      0/      0
+Validating file 140.h2w ... 2097152/        0/      0/      0
+Validating file 141.h2w ... 2097152/        0/      0/      0
+Validating file 142.h2w ... 2097152/        0/      0/      0
+Validating file 143.h2w ... 2097152/        0/      0/      0
+Validating file 144.h2w ... 2097152/        0/      0/      0
+Validating file 145.h2w ... 2097152/        0/      0/      0
+Validating file 146.h2w ... 2097152/        0/      0/      0
+Validating file 147.h2w ... 2097152/        0/      0/      0
+Validating file 148.h2w ... 2097152/        0/      0/      0
+Validating file 149.h2w ... 2097152/        0/      0/      0
+Validating file 150.h2w ... 2097152/        0/      0/      0
+Validating file 151.h2w ... 2097152/        0/      0/      0
+Validating file 152.h2w ... 2097152/        0/      0/      0
+Validating file 153.h2w ... 2097152/        0/      0/      0
+Validating file 154.h2w ... 2097152/        0/      0/      0
+Validating file 155.h2w ... 2097152/        0/      0/      0
+Validating file 156.h2w ... 1235688/        0/      0/      0
+
+  Data OK: 155.59 GB (326294248 sectors)
+Data LOST: 0.00 Byte (0 sectors)
+               Corrupted: 0.00 Byte (0 sectors)
+        Slightly changed: 0.00 Byte (0 sectors)
+             Overwritten: 0.00 Byte (0 sectors)
+Average reading speed: 279.31 MB/s
+(myenv) stevecos@research:~$  
+
+````
